@@ -71,6 +71,55 @@ The web UI opens at http://localhost:5173 by default.
 
 > Copy `.env.example` to `.env` and fill in the three required variables.
 
+## HTTP API
+
+Run the API with `uv run --locked python -m app.main` (default `http://127.0.0.1:8080`).
+
+- `GET /health` — liveness check.
+- `POST /chat` — returns `{ "answer": str, "used_tools": [str] }`.
+- `POST /chat/stream` — returns `text/event-stream` with events `token`,
+  `tool_start`, `done` and `error`. `done` carries the full answer and `used_tools`.
+  Comment pings (`: ping`) are sent every ~10s while the agent is silent.
+
+Request body for both chat endpoints:
+
+```json
+{
+  "message": "а в апреле?",
+  "history": [
+    { "role": "user", "content": "Сколько я потратил в марте 2026?" },
+    { "role": "assistant", "content": "В марте 2026 вы потратили 1234.50 BYN." }
+  ]
+}
+```
+
+`history` is optional and contains only `user`/`assistant` turns. Other roles
+are rejected with HTTP 422. Do not include the current `message` in `history`;
+the server appends it after the system prompt and history. On each request the
+server keeps the last 20 history messages within an 8000-character budget and
+drops a leading assistant message so the history never starts with an answer
+without its question. Raw tool calls/results are not part of the contract.
+
+## Evals
+
+`tests/golden.py` holds deterministic golden cases over seeded data
+(`resident_location_id = 999`, year `2099`):
+
+- `tests/test_eval_repositories.py` — fast DB-layer checks (no LLM);
+- `tests/test_evals_agent.py` — in-process agent evals + dialogue-continuation
+  eval, printing tool/numeric accuracy and failing on any mismatch;
+- `tests/test_extract_number.py` — number extraction from Russian answers.
+
+Evals connect to `EVAL_DATABASE_URL` (default
+`postgresql://postgres:password@127.0.0.1:55000/flatty_eval?sslmode=disable`)
+and seed/clean only resident `999`. LLM eval tests use Ollama from the normal
+`.env` and are skipped when the eval database or Ollama is unavailable.
+
+```bash
+cd apps/python-agent
+EVAL_DATABASE_URL=... uv run --locked pytest -q tests/test_eval_repositories.py tests/test_evals_agent.py
+```
+
 ## Lint & type-check
 
 ```bash

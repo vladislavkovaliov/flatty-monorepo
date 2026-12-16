@@ -1,0 +1,47 @@
+{
+  "name": "python-expense-agent",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/python-expense-agent/app",
+  "targets": {
+    "setup": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "uv venv --clear && uv sync",
+        "cwd": "apps/python-expense-agent"
+      }
+    },
+    "mcp": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": ".venv/bin/python -m app.mcp_server",
+        "cwd": "apps/python-expense-agent"
+      },
+      "dependsOn": ["setup"]
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": ".venv/bin/python -m app.main",
+        "cwd": "apps/python-expense-agent"
+      },
+      "dependsOn": ["setup"]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": ".venv/bin/pytest", "cwd": "apps/python-expense-agent" },
+      "dependsOn": ["setup"]
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": ".venv/bin/ruff check .", "cwd": "apps/python-expense-agent" },
+      "dependsOn": ["setup"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": ".venv/bin/mypy app", "cwd": "apps/python-expense-agent" },
+      "dependsOn": ["setup"]
+    }
+  },
+  "tags": ["scope:backend", "type:agent"]
+}

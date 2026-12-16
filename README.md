@@ -35,6 +35,52 @@ creates on its first boot. Either start it once (`nx serve nest-graphql`) and re
 the `nest-graphql` healthcheck). Re-running is safe — goose tracks versions in
 `goose_db_version`.
 
+## Database Functions (expense aggregates)
+
+Миграция `apps/go-api/migrations/009_expense_query_functions.sql` ставит четыре read-only
+SQL-функции вместе с остальными миграциями (`nx migrate-db go-api`), поэтому они появляются
+в любом окружении без ручного SQL.
+
+| Функция | Аргументы | Возвращает |
+|---|---|---|
+| `list_categories()` | — | `id bigint, name text, description text` |
+| `get_monthly_totals(...)` | `p_resident_location_id bigint`, `p_year int = NULL`, `p_month int = NULL` | `month int, year int, total_spent numeric` |
+| `get_monthly_averages(...)` | `p_resident_location_id bigint`, `p_year int = NULL`, `p_month int = NULL` | `month int, year int, average_amount numeric, expense_count bigint` |
+| `get_years_months(...)` | `p_resident_location_id bigint` | `year int, month int` |
+
+`list_expenses` намеренно не создаётся — это обычный параметризованный запрос в коде.
+
+**Проверка, что функции есть:**
+
+```bash
+nx migrate-db go-api                        # применить миграции
+cd apps/go-api && go run ./cmd/migrate -status   # версия 009 должна быть applied
+```
+
+```sql
+-- 4 строки
+select proname, pg_get_function_identity_arguments(oid) as args
+from pg_proc
+where proname in ('list_categories','get_monthly_totals','get_monthly_averages','get_years_months')
+order by proname;
+
+-- смоук-вызовы
+select * from list_categories();
+select * from get_monthly_totals(1);
+```
+
+Подключение к БД из compose (`55000` — хост-проброс из `docker-compose.yml`):
+
+```bash
+psql "postgres://postgres:password@localhost:55000/flatty?sslmode=disable"
+# psql не установлен на хосте — то же самое через контейнер:
+docker exec -it flatty-budget-monorepo-postgres-1 psql -U postgres -d flatty
+```
+
+`expense_monthly_totals` / `expense_monthly_averages` обновляются асинхронно кодом приложения
+через Kafka, поэтому агрегаты могут отставать от `expenses`; `get_years_months` читает `expenses`
+напрямую.
+
 **Compose environments:**
 
 | Mode | Command |

@@ -4,11 +4,10 @@ Nx monorepo with micro-frontends (React) + backends (Go/NestJS).
 
 ## Prerequisites
 
-- **Node.js** >= 20.19
+- **Node.js** >= 24
 - **podman** + **podman-compose** (recommended for infrastructure)
-- **Go** (for backend and tools)
-- **air** — Go live-reload used by `nx serve go-api`:
-  `go install github.com/air-verse/air@latest` (installs into `~/go/bin`)
+- **Go** >= 1.26 (for backend and tools); `go run` fetches/tools pinned in `go.mod` (e.g. `air`, `staticcheck`)
+- **uv** + **Python 3.12** (for `python-agent` and `python-torrent-bot`); `uv run --locked` creates `.venv` and installs locked dependencies on first use
 - **Nx** (installed via `npm install`)
 
 ## Quick Start
@@ -139,7 +138,6 @@ podman Postgres:
 
 ```bash
 cp apps/python-torrent-bot/.env.example apps/python-torrent-bot/.env   # set BOT_TOKEN
-nx setup python-torrent-bot   # once: .venv + dependencies
 nx serve python-torrent-bot   # API on http://127.0.0.1:8090/docs
 ```
 
@@ -287,12 +285,13 @@ The parser runs as a local CLI (`./invoice-parser -file <path>`). See `apps/reac
 
 ```bash
 cd apps/python-agent
-nx setup python-agent                        # once: .venv + dependencies
-.venv/bin/python -m app.mcp_server           # stdio transport
-npx @modelcontextprotocol/inspector .venv/bin/python -m app.mcp_server  # Inspector UI :5173
+uv run --locked python -m app.mcp_server           # stdio transport
+npx @modelcontextprotocol/inspector uv run --locked python -m app.mcp_server  # Inspector UI :5173
 ```
 
-Requires a valid `.env` (`DATABASE_URL`, `OLLAMA_MODEL`, `OLLAMA_BASE_URL`). See
+No separate setup step is needed: `uv run --locked` creates `.venv` and installs the
+locked dependencies from `uv.lock` on first use. Requires a valid `.env` (`DATABASE_URL`,
+`OLLAMA_MODEL`, `OLLAMA_BASE_URL`). See
 `apps/python-agent/README.md` for full tool signatures, environment variables, and
 lint/type-check commands.
 

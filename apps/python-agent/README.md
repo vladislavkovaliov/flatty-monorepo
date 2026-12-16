@@ -40,10 +40,11 @@ The server requires a valid `.env` — `load_config()` validates `DATABASE_URL`,
 
 ```bash
 cd apps/python-agent
-.venv/bin/python -m app.mcp_server
+uv run --locked python -m app.mcp_server
 ```
 
-`mcp.run()` with no arguments uses the stdio transport. For HTTP:
+`uv run --locked` creates `.venv` and installs the locked dependencies on first use
+(Python 3.12 from `.python-version`). `mcp.run()` with no arguments uses the stdio transport. For HTTP:
 
 ```python
 mcp.run(transport="streamable-http", host="127.0.0.1", port=8000)
@@ -52,7 +53,7 @@ mcp.run(transport="streamable-http", host="127.0.0.1", port=8000)
 ## Inspector
 
 ```bash
-npx @modelcontextprotocol/inspector .venv/bin/python -m app.mcp_server
+npx @modelcontextprotocol/inspector uv run --locked python -m app.mcp_server
 ```
 
 The web UI opens at http://localhost:5173 by default.
@@ -73,12 +74,8 @@ The web UI opens at http://localhost:5173 by default.
 ## Lint & type-check
 
 ```bash
-.venv/bin/ruff check .   # lint (ruff, line length 100, rules E/F/I/UP/B/SIM)
-.venv/bin/mypy app       # type-check (mypy, strict)
+nx lint python-agent       # ruff check
+nx typecheck python-agent  # mypy (strict)
 ```
 
-## Setup
-
-```bash
-nx setup python-agent     # once: creates .venv and installs requirements.txt
-```
+Or directly: `uv run --locked ruff check .` and `uv run --locked mypy app`.

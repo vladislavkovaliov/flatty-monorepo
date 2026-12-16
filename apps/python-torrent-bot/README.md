@@ -9,15 +9,15 @@ Phase 0 (Telegram UI), Phase 1 (PostgreSQL) и Phase 2 (qBittorrent provider):
 
 ## Требования
 
-- Python **3.12+**
+- **Python 3.12** (`.python-version`; uv создаёт `.venv` автоматически при первом запуске)
+- **uv**
 - PostgreSQL — только для реального запуска (тесты без недоступной БД пропускаются)
 - Токен Telegram-бота от [@BotFather](https://t.me/BotFather)
 
 ## Установка и запуск
 
 ```bash
-# из корня монорепо
-nx setup python-torrent-bot        # .venv + зависимости (разово)
+# из корня монорепо; зависимости из uv.lock установятся в .venv автоматически
 cp apps/python-torrent-bot/.env.example apps/python-torrent-bot/.env
 # вписать BOT_TOKEN; DATABASE_URL уже указывает на torrent_bot в Postgres монорепо (:55000)
 nx serve python-torrent-bot

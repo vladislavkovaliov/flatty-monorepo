@@ -34,8 +34,8 @@ jobs:
         if: github.event_name == 'push'
         run: npx nx run-many -t lint test --all --exclude=go-api,review,sql,python-agent,python-torrent-bot
 
-  backend:
-    name: Backend lint, typecheck, test & build
+  full:
+    name: Full lint, typecheck, test & build (clean checkout)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,10 +62,5 @@ jobs:
 
       - run: npm ci --prefer-offline --no-audit --no-fund
 
-      - name: Create python virtualenvs
-        run: |
-          npx nx setup python-agent
-          npx nx setup python-torrent-bot
-
-      - name: Lint, typecheck, test & build
-        run: npx nx run-many -t lint typecheck test build --projects=go-api,nest-graphql,python-agent,python-torrent-bot
+      - name: Lint, typecheck, test & build all projects
+        run: npx nx run-many -t lint typecheck test build --all

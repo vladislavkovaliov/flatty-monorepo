@@ -15,6 +15,12 @@ from app.config import load_config
 
 MAX_STEP = 6
 
+TOOL_RETRY_PROMPT = (
+    "You answered with numbers without calling any tool. "
+    "Call get_monthly_totals for the asked period and "
+    "answer only from its result."
+)
+
 SYSTEM_PROMT = (
     "You are a personal expenses assistant. For any numbers or facts, "
     "always call tools and never make up amounts. "
@@ -63,6 +69,42 @@ def tool_result_to_text(result: Any) -> str:
     return "\n".join(parts)
 
 
+def _merge_tool_calls(
+    accumulated: list[dict[str, Any]],
+    incoming: Any,
+) -> None:
+    """Merge tool-call deltas into complete calls."""
+    for call in incoming or []:
+        name = call.function.name
+        arguments = dict(call.function.arguments or {})
+
+        if accumulated and accumulated[-1]["name"] == name:
+            last_args = accumulated[-1]["arguments"]
+
+            if arguments == last_args:
+                continue
+            if not arguments:
+                continue
+            if not last_args:
+                last_args.update(arguments)
+                continue
+            if not (set(last_args) & set(arguments)):
+                last_args.update(arguments)
+                continue
+            if all(
+                last_args[key] == arguments[key]
+                for key in set(last_args) & set(arguments)
+            ):
+                last_args.update(arguments)
+                continue
+
+        accumulated.append({"name": name, "arguments": arguments})
+
+
+def _needs_tool_retry(used: list[str], retried: bool, answer: str) -> bool:
+    return not used and not retried and re.search(r"\d", answer) is not None
+
+
 async def run_agent_stream(
     ollama: AsyncClient,
     mcp: McpClient,
@@ -72,7 +114,7 @@ async def run_agent_stream(
     history: list[dict[str, Any]] | None = None,
 ) -> AsyncGenerator[dict[str, Any], None]:
     tools_result = await mcp.list_tools()
-    
+
     tools = mcp_tools_to_ollama(tools_result.tools)
 
     system_promt = (
@@ -90,10 +132,14 @@ async def run_agent_stream(
     })
 
     used: list[str] = []
+    retried = False
 
     for _ in range(MAX_STEP):
-        tool_calls: list[Any] = []
+        tool_calls: list[dict[str, Any]] = []
         text = ""
+        # Hold the first-tool-less turn so a numeric answer without a tool can
+        # be retried without leaking it to the client.
+        held_tokens: list[str] | None = [] if not used and not retried else None
 
         stream = await ollama.chat(
             model=model,
@@ -107,14 +153,16 @@ async def run_agent_stream(
             msg = chunk.message
 
             if msg.tool_calls:
-                tool_calls.extend(msg.tool_calls)
+                _merge_tool_calls(tool_calls, msg.tool_calls)
 
                 continue
 
             if msg.content:
                 text = text + msg.content
 
-                if not tool_calls:
+                if held_tokens is not None:
+                    held_tokens.append(msg.content)
+                elif not tool_calls:
                     yield {
                         "event": "token",
                         "data": {
@@ -123,6 +171,21 @@ async def run_agent_stream(
                     }
 
         if not tool_calls:
+            if _needs_tool_retry(used, retried, text):
+                retried = True
+                messages.append({ "role": "assistant", "content": text })
+                messages.append({ "role": "user", "content": TOOL_RETRY_PROMPT })
+                continue
+
+            if held_tokens is not None:
+                for token in held_tokens:
+                    yield {
+                        "event": "token",
+                        "data": {
+                            "text": token
+                        }
+                    }
+
             yield {
                 "event": "done",
                 "data": {
@@ -137,12 +200,14 @@ async def run_agent_stream(
             {
                 "role": "assistant",
                 "content": text,
-                "tool_calls": tool_calls,
+                "tool_calls": [
+                    {"function": call} for call in tool_calls
+                ],
             }
         )
 
         for call in tool_calls:
-            name = call.function.name
+            name = call["name"]
 
             used.append(name)
 
@@ -154,7 +219,7 @@ async def run_agent_stream(
             }
 
             try:
-                arguments = dict(call.function.arguments or {})
+                arguments = dict(call["arguments"] or {})
 
                 content = tool_result_to_text(
                     await mcp.call_tool(
@@ -168,16 +233,16 @@ async def run_agent_stream(
             messages.append({
                 "role": "tool",
                 "tool_name": name,
-                "content": content, 
+                "content": content,
             })
 
-        yield {
-            "event": "done",
-            "data": {
-                "answer": "Not ready to get answer for MAX_STEP",
-                "used_tools": used,
-            }
+    yield {
+        "event": "done",
+        "data": {
+            "answer": "Not ready to get answer for MAX_STEP",
+            "used_tools": used,
         }
+    }
 
 
 
@@ -229,17 +294,10 @@ async def run_agent(
             answer = msg.content or ""
 
             # A model can copy numbers from history instead of calling a tool
-            if not used and not retried and re.search(r"\d", answer):
+            if _needs_tool_retry(used, retried, answer):
                 retried = True
                 messages.append({ "role": "assistant", "content": answer })
-                messages.append({
-                    "role": "user",
-                    "content": (
-                        "You answered with numbers without calling any tool. "
-                        "Call get_monthly_totals for the asked period and "
-                        "answer only from its result."
-                    ),
-                })
+                messages.append({ "role": "user", "content": TOOL_RETRY_PROMPT })
                 continue
 
             return AgentResult(

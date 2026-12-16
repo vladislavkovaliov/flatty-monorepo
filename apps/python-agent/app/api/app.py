@@ -40,25 +40,25 @@ def trim_history(history: list[HistoryMessage]) -> list[dict[str, Any]]:
     tail = history[-MAX_HISTORY_MESSAGES:]
 
     budget = MAX_HISTORY_CHARS
-    ketp: list[dict[str, Any]] = []
+    kept: list[dict[str, Any]] = []
 
     for msg in reversed(tail):
         if len(msg.content) > budget:
             break
 
         budget = budget - len(msg.content)
-        ketp.append({
+        kept.append({
             "role": msg.role,
             "content": msg.content,
         })
 
-    ketp.reverse()
+    kept.reverse()
 
     # INFO: don't start history answer w'o question
-    if ketp and ketp[0]["role"] == "assistant":
-        ketp = ketp[1:]
+    if kept and kept[0]["role"] == "assistant":
+        kept = kept[1:]
 
-    return ketp
+    return kept
 
 
 def sse(event: str, data: dict[str, Any]) -> str:

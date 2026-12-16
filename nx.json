@@ -47,5 +47,23 @@
       }
     }
   ],
+  "depConstraints": [
+    {
+      "sourceTag": "type:app",
+      "onlyDependOnLibsWithTags": ["type:lib"]
+    },
+    {
+      "sourceTag": "scope:shell",
+      "notDependOnLibsWithTags": ["scope:remote"]
+    },
+    {
+      "sourceTag": "scope:remote",
+      "notDependOnLibsWithTags": ["scope:shell"]
+    },
+    {
+      "sourceTag": "scope:shared",
+      "notDependOnLibsWithTags": ["type:app"]
+    }
+  ],
   "analytics": false
 }

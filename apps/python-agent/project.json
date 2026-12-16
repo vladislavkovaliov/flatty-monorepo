@@ -17,7 +17,9 @@
         "command": ".venv/bin/python -m app.mcp_server",
         "cwd": "apps/python-agent"
       },
-      "dependsOn": ["setup"]
+      "dependsOn": [
+        "setup"
+      ]
     },
     "serve": {
       "executor": "nx:run-commands",
@@ -25,23 +27,43 @@
         "command": ".venv/bin/python -m app.main",
         "cwd": "apps/python-agent"
       },
-      "dependsOn": ["setup"]
+      "dependsOn": [
+        "setup"
+      ]
     },
     "test": {
       "executor": "nx:run-commands",
-      "options": { "command": ".venv/bin/pytest", "cwd": "apps/python-agent" },
-      "dependsOn": ["setup"]
+      "options": {
+        "command": ".venv/bin/pytest",
+        "cwd": "apps/python-agent"
+      },
+      "dependsOn": [
+        "setup"
+      ]
     },
     "lint": {
       "executor": "nx:run-commands",
-      "options": { "command": ".venv/bin/ruff check .", "cwd": "apps/python-agent" },
-      "dependsOn": ["setup"]
+      "options": {
+        "command": ".venv/bin/ruff check .",
+        "cwd": "apps/python-agent"
+      },
+      "dependsOn": [
+        "setup"
+      ]
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "options": { "command": ".venv/bin/mypy app", "cwd": "apps/python-agent" },
-      "dependsOn": ["setup"]
+      "options": {
+        "command": ".venv/bin/mypy app",
+        "cwd": "apps/python-agent"
+      },
+      "dependsOn": [
+        "setup"
+      ]
     }
   },
-  "tags": ["scope:backend", "type:agent"]
+  "tags": [
+    "scope:agent",
+    "type:app"
+  ]
 }

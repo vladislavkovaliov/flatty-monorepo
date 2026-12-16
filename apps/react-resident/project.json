@@ -10,7 +10,9 @@
         "command": "webpack --mode production --config ./webpack.apps.config.mjs",
         "cwd": "apps/react-resident"
       },
-      "outputs": ["{projectRoot}/dist"]
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
     },
     "serve": {
       "executor": "nx:run-commands",
@@ -20,5 +22,8 @@
       }
     }
   },
-  "tags": ["scope:frontend", "type:remote"]
+  "tags": [
+    "scope:remote",
+    "type:app"
+  ]
 }

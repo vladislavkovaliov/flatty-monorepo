@@ -21,21 +21,22 @@
     "graph": "nx graph"
   },
   "devDependencies": {
+    "@emnapi/runtime": "1.11.3",
     "@nx-go/nx-go": "^4.1.1",
     "@nx/devkit": "^23.0.1",
     "@nx/eslint": "^23.0.1",
+    "@nx/eslint-plugin": "^23.3.3",
     "@nx/jest": "^23.0.1",
     "@nx/js": "^23.0.1",
     "@nx/nest": "^23.0.1",
     "@nx/next": "^23.1.0",
     "@nx/vite": "^23.0.1",
     "@nx/webpack": "^23.0.1",
+    "@parcel/watcher": "^2.6.0",
     "jsdom": "^29.1.1",
     "nx": "^23.0.1",
-    "vitest": "^4.1.10",
     "typescript": "^5.9.3",
-    "@emnapi/runtime": "1.11.3",
-    "@parcel/watcher": "^2.6.0"
+    "vitest": "^4.1.10"
   },
   "engines": {
     "node": ">=24"

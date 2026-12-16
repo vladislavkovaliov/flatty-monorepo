@@ -17,7 +17,9 @@
         "command": ".venv/bin/python -m app.main",
         "cwd": "apps/python-torrent-bot"
       },
-      "dependsOn": ["setup"]
+      "dependsOn": [
+        "setup"
+      ]
     },
     "test": {
       "executor": "nx:run-commands",
@@ -25,7 +27,9 @@
         "command": ".venv/bin/pytest",
         "cwd": "apps/python-torrent-bot"
       },
-      "dependsOn": ["setup"]
+      "dependsOn": [
+        "setup"
+      ]
     },
     "lint": {
       "executor": "nx:run-commands",
@@ -33,7 +37,9 @@
         "command": ".venv/bin/ruff check .",
         "cwd": "apps/python-torrent-bot"
       },
-      "dependsOn": ["setup"]
+      "dependsOn": [
+        "setup"
+      ]
     },
     "typecheck": {
       "executor": "nx:run-commands",
@@ -41,8 +47,13 @@
         "command": ".venv/bin/mypy app",
         "cwd": "apps/python-torrent-bot"
       },
-      "dependsOn": ["setup"]
+      "dependsOn": [
+        "setup"
+      ]
     }
   },
-  "tags": ["scope:backend", "type:bot"]
+  "tags": [
+    "scope:agent",
+    "type:app"
+  ]
 }

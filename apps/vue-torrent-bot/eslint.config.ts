@@ -3,6 +3,7 @@ import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescri
 import pluginVue from 'eslint-plugin-vue'
 import pluginOxlint from 'eslint-plugin-oxlint'
 import skipFormatting from 'eslint-config-prettier/flat'
+import { nxBoundariesConfig } from '../../eslint.boundaries.config.mjs'
 
 // To allow more languages other than `ts` in `.vue` files, uncomment the following lines:
 // import { configureVueProject } from '@vue/eslint-config-typescript'
@@ -16,6 +17,12 @@ export default defineConfigWithVueTs(
   },
 
   globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+
+  {
+    name: 'app/nx-boundaries',
+    files: ['src/**/*.{ts,mts,tsx,vue}'],
+    ...nxBoundariesConfig,
+  },
 
   ...pluginVue.configs['flat/essential'],
 

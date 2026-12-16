@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@flatty-budget/mfe-host",
+  "projectType": "library",
+  "sourceRoot": "packages/mfe-host/src",
+  "tags": [
+    "scope:shared",
+    "type:lib"
+  ]
+}

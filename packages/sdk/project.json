@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "@flatty-budget/sdk",
+  "projectType": "library",
+  "sourceRoot": "packages/sdk/src",
+  "tags": [
+    "scope:shared",
+    "type:lib"
+  ]
+}

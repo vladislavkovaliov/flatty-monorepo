@@ -3,7 +3,10 @@
   "name": "react-launcher",
   "projectType": "application",
   "sourceRoot": "apps/react-launcher/src",
-  "tags": [],
+  "tags": [
+    "scope:shell",
+    "type:app"
+  ],
   "targets": {
     "build": {
       "executor": "nx:run-script",

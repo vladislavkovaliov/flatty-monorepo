@@ -10,7 +10,9 @@
         "command": "go build -o dist/apps/go-api/api ./cmd/api/",
         "cwd": "apps/go-api"
       },
-      "outputs": ["{projectRoot}/dist"]
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
     },
     "serve": {
       "executor": "nx:run-commands",
@@ -41,5 +43,9 @@
       }
     }
   },
-  "tags": ["scope:backend", "type:api"]
+  "tags": [
+    "scope:backend",
+    "type:app",
+    "type:api"
+  ]
 }

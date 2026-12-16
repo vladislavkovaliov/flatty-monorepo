@@ -10,7 +10,9 @@
         "command": "npm run build",
         "cwd": "apps/vue-torrent-bot"
       },
-      "outputs": ["{projectRoot}/dist"]
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
     },
     "serve": {
       "executor": "nx:run-commands",
@@ -34,5 +36,8 @@
       }
     }
   },
-  "tags": ["scope:frontend", "type:remote"]
+  "tags": [
+    "scope:remote",
+    "type:app"
+  ]
 }

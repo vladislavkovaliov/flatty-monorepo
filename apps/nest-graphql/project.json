@@ -10,16 +10,24 @@
         "command": "nest build",
         "cwd": "apps/nest-graphql"
       },
-      "outputs": ["{projectRoot}/dist"]
+      "outputs": [
+        "{projectRoot}/dist"
+      ]
     },
     "serve": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "options": {
         "command": "npm run dev",
         "cwd": "apps/nest-graphql"
       }
     }
   },
-  "tags": ["scope:backend", "type:api"]
+  "tags": [
+    "scope:backend",
+    "type:app",
+    "type:api"
+  ]
 }

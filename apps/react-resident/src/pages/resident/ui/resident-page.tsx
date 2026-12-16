@@ -2,9 +2,7 @@ import { Box, Container, Tabs, Title } from '@mantine/core';
 import { ResidentTableTab } from './resident-table-tab';
 import { ResidentCreateTab } from './resident-create-tab';
 
-export function ResidentPage() {
-  
-  
+export function ResidentPage() {  
   return (
     <>
       <Box py="sm">

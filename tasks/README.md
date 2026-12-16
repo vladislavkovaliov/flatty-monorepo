@@ -104,7 +104,7 @@ apps/python-expense-agent/
 │   └── main.py              # запуск HTTP API (задача 2)
 ├── tests/                   # evals + юнит-тесты (задача 3)
 ├── pyproject.toml
-├── requirements.txt
+├── uv.lock
 ├── .env.example
 └── project.json             # Nx-таргеты: setup/serve/mcp/test/lint/typecheck
 ```

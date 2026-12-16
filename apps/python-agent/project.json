@@ -4,62 +4,40 @@
   "projectType": "application",
   "sourceRoot": "apps/python-agent/app",
   "targets": {
-    "setup": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "uv venv --clear && uv sync",
-        "cwd": "apps/python-agent"
-      }
-    },
     "mcp": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/python -m app.mcp_server",
+        "command": "uv run --locked python -m app.mcp_server",
         "cwd": "apps/python-agent"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "serve": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/python -m app.main",
+        "command": "uv run --locked python -m app.main",
         "cwd": "apps/python-agent"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/pytest",
+        "command": "uv run --locked pytest",
         "cwd": "apps/python-agent"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/ruff check .",
+        "command": "uv run --locked ruff check .",
         "cwd": "apps/python-agent"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/mypy app",
+        "command": "uv run --locked mypy app",
         "cwd": "apps/python-agent"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     }
   },
   "tags": [

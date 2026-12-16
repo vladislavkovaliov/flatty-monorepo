@@ -4,52 +4,33 @@
   "projectType": "application",
   "sourceRoot": "apps/python-torrent-bot/app",
   "targets": {
-    "setup": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "uv venv --clear && uv sync",
-        "cwd": "apps/python-torrent-bot"
-      }
-    },
     "serve": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/python -m app.main",
+        "command": "uv run --locked python -m app.main",
         "cwd": "apps/python-torrent-bot"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/pytest",
+        "command": "uv run --locked pytest",
         "cwd": "apps/python-torrent-bot"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/ruff check .",
+        "command": "uv run --locked ruff check .",
         "cwd": "apps/python-torrent-bot"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": ".venv/bin/mypy app",
+        "command": "uv run --locked mypy app",
         "cwd": "apps/python-torrent-bot"
-      },
-      "dependsOn": [
-        "setup"
-      ]
+      }
     }
   },
   "tags": [

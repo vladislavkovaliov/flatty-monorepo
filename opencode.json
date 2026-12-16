@@ -7,7 +7,7 @@
 		"servers": {
 			"expense-agent": {
 				"type": "local",
-				"command": [".venv/bin/python", "-m", "app.mcp_server"],
+				"command": ["uv", "run", "--locked", "python", "-m", "app.mcp_server"],
 				"cwd": "apps/python-agent"
 			}
 		}

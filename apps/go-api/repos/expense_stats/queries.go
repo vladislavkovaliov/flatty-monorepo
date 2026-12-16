@@ -57,7 +57,6 @@ func appendMonthYearFilters(query string, args []any, month, year *int) (string,
 	if year != nil {
 		query += fmt.Sprintf(` AND year = $%d`, argIdx)
 		args = append(args, *year)
-		argIdx++
 	}
 	return query, args
 }

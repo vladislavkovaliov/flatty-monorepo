@@ -13,8 +13,7 @@ REST API built with Go + Gin.
 | `nx serve go-api` | Start server |
 | `nx build go-api` | Build (`go build -o dist/apps/go-api/api ./cmd/api/`) |
 | `nx test go-api` | Run all tests (`go test ./...`) |
-| `nx lint go-api` | Lint (`staticcheck ./...`) |
-| `nx hot go-api` | Hot reload (`air`) |
+| `nx lint go-api` | Lint (`go run honnef.co/go/tools/cmd/staticcheck ./...`) |
 | `nx migrate-db go-api` | Apply DB migrations (goose) |
 
 ## Database

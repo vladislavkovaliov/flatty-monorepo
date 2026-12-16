@@ -12,11 +12,13 @@ Telegram-бот для торрент-загрузок: magnet-ссылка → 
 
 | Command | Description |
 |---------|-------------|
-| `nx setup python-torrent-bot` | Создать `.venv` и установить зависимости (разово) |
-| `nx serve python-torrent-bot` | Запустить бота (polling + API на :8090) |
+| `nx serve python-torrent-bot` | Запустить бота (polling + API на :8090); `uv run --locked` сам создаёт `.venv` |
 | `nx test python-torrent-bot` | pytest (unit + integration; DB-тесты skip без PostgreSQL) |
 | `nx lint python-torrent-bot` | ruff check |
 | `nx typecheck python-torrent-bot` | mypy (strict) |
+
+Отдельный `setup` не нужен: Python закреплён в `.python-version` (3.12), зависимости —
+в `uv.lock`; все таргеты используют `uv run --locked`.
 
 ## Configuration
 

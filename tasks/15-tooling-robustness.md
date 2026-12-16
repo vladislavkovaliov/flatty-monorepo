@@ -108,15 +108,17 @@ Shim нужен, потому что `typescript-eslint` не поддержив
 
 ## Критерии готовности
 
-- [ ] В `apps/go-api` есть `tools.go`, `staticcheck` (и `air`) тянутся через `go.mod`,
+- [x] В `apps/go-api` есть `tools.go`, `staticcheck` (и `air`) тянутся через `go.mod`,
       шаг `go install staticcheck` удалён из CI.
-- [ ] Все go-таргеты в `apps/go-api/project.json` используют единый переносимый PATH
+- [x] Все go-таргеты в `apps/go-api/project.json` используют единый переносимый PATH
       (`$(go env GOPATH)/bin`), `nx lint go-api` работает на чистой машине и в CI.
-- [ ] `nx lint`/`typecheck`/`test` для python-приложений не требуют ручного `nx setup`
+      *Фактически PATH-префикс не нужен: `go run` сам собирает тулинг из `go.mod` и не
+      зависит от `GOPATH/bin` или `PATH`.*
+- [x] `nx lint`/`typecheck`/`test` для python-приложений не требуют ручного `nx setup`
       (зависимость выражена в `dependsOn` либо через uv).
-- [ ] В `package.json` либо один стабильный TypeScript без shim, либо задокументирована
+- [x] В `package.json` либо один стабильный TypeScript без shim, либо задокументирована
       причина TS 7 + shim с планом удаления.
-- [ ] Чистый checkout → `npm ci` → `nx run-many -t lint typecheck test build` проходит
+- [x] Чистый checkout → `npm ci` → `nx run-many -t lint typecheck test build` проходит
       без ручных установок.
 
 ## Подсказки и грабли

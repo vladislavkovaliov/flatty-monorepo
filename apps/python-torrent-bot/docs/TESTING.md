@@ -94,9 +94,8 @@ pytest --cov=app --cov-report=term-missing
    # отредактируйте .env: BOT_TOKEN=<ваш токен>, TEST_MODE=true,
    # DATABASE_URL=<libpq URL, формат из .env.example>
    ```
-3. Установите зависимости и запустите бота:
+3. Запустите бота (первый запуск сам создаст `.venv` по `uv.lock`):
    ```bash
-   nx setup python-torrent-bot
    nx serve python-torrent-bot
    ```
 4. В терминале появится `bot started (TEST_MODE=True, db=postgresql://user:***@...)` —

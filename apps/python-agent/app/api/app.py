@@ -1,7 +1,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
@@ -69,31 +69,46 @@ async def sse_with_heartbeat(
     events: AsyncIterator[dict[str, Any]],
     request: Request,
 ) -> AsyncIterator[str]:
-    while True:
-        pending = asyncio.ensure_future(anext(events))
+    pending: asyncio.Task[dict[str, Any]] | None = None
 
+    try:
         while True:
-            done, _ = await asyncio.wait({pending}, timeout=HEARTBEAT_SECONDS)
+            pending = asyncio.ensure_future(anext(events))
 
-            if done:
-                break
+            while True:
+                done, _ = await asyncio.wait(
+                    {pending}, timeout=HEARTBEAT_SECONDS
+                )
+
+                if done:
+                    break
+
+                if await request.is_disconnected():
+                    return
+
+                # INFO: comment frame — ignored by SSE parsers, keeps connection alive
+                yield ": ping\n\n"
+
+            try:
+                ev = pending.result()
+            except StopAsyncIteration:
+                return
+            finally:
+                pending = None
 
             if await request.is_disconnected():
-                pending.cancel()
                 return
 
-            # INFO: comment frame — ignored by SSE parsers, keeps connection alive
-            yield ": ping\n\n"
+            yield sse(ev["event"], ev["data"])
+    finally:
+        if pending is not None and not pending.done():
+            pending.cancel()
+            with suppress(asyncio.CancelledError):
+                await pending
 
-        try:
-            ev = pending.result()
-        except StopAsyncIteration:
-            return
-
-        if await request.is_disconnected():
-            return
-
-        yield sse(ev["event"], ev["data"])
+        aclose = getattr(events, "aclose", None)
+        if aclose is not None:
+            await aclose()
 
 
 
@@ -104,7 +119,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.model = cfg.ollama
     app.state.ollama = build_ollama_client(cfg=cfg)
 
-    async with Client(build_server_params()) as mcp:
+    async with Client(build_server_params(cfg.database_url)) as mcp:
         app.state.mcp = mcp
 
         yield
@@ -164,21 +179,24 @@ async def chat_stream(
         )
 
     async def event_source() -> AsyncIterator[str]:
+        stream = run_agent_stream(
+            app.state.ollama,
+            app.state.mcp,
+            req.message,
+            app.state.model,
+            resident_location_id=req.resident_location_id,
+            history=trim_history(req.history),
+        )
         try:
-            async for chunk in sse_with_heartbeat(
-                run_agent_stream(
-                    app.state.ollama,
-                    app.state.mcp,
-                    req.message,
-                    app.state.model,
-                    resident_location_id=req.resident_location_id,
-                    history=trim_history(req.history),
-                ),
-                request,
-            ):
-                yield chunk
-        except Exception as exc:
-            yield sse("error", { "detail": str(exc) })
+            try:
+                async for chunk in sse_with_heartbeat(stream, request):
+                    yield chunk
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                yield sse("error", {"detail": str(exc)})
+        finally:
+            await stream.aclose()
 
     return StreamingResponse(
         event_source(),

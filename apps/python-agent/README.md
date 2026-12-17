@@ -78,8 +78,14 @@ Run the API with `uv run --locked python -m app.main` (default `http://127.0.0.1
 - `GET /health` — liveness check.
 - `POST /chat` — returns `{ "answer": str, "used_tools": [str] }`.
 - `POST /chat/stream` — returns `text/event-stream` with events `token`,
-  `tool_start`, `done` and `error`. `done` carries the full answer and `used_tools`.
-  Comment pings (`: ping`) are sent every ~10s while the agent is silent.
+  `tool_start`, `reset`, `done` and `error`. `done` carries the full answer and
+  `used_tools`. Comment pings (`: ping`) are sent every ~10s while the agent is
+  silent. Tokens are sent incrementally; if a numeric answer arrives without a
+  tool call, the server emits `reset` with `{"reason": "retry"}`, runs the agent
+  again and streams the corrected answer. `reset` with
+  `{"reason": "tool_call"}` clears text that preceded a tool call. A client
+  should clear its accumulated answer on any `reset` event. When the client
+  disconnects, the server cancels the agent task and closes the Ollama stream.
 
 Request body for both chat endpoints:
 

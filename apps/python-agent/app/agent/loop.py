@@ -2,6 +2,7 @@ import asyncio
 import json
 import re
 from collections.abc import AsyncGenerator
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -69,6 +70,19 @@ def tool_result_to_text(result: Any) -> str:
     return "\n".join(parts)
 
 
+def _arguments_to_dict(arguments: Any) -> dict[str, Any]:
+    if arguments is None:
+        return {}
+    if isinstance(arguments, str):
+        if not arguments.strip():
+            return {}
+        parsed: Any = json.loads(arguments)
+        if not isinstance(parsed, dict):
+            raise ValueError("tool arguments must be a JSON object")
+        return {str(key): value for key, value in parsed.items()}
+    return dict(arguments)
+
+
 def _merge_tool_calls(
     accumulated: list[dict[str, Any]],
     incoming: Any,
@@ -76,29 +90,58 @@ def _merge_tool_calls(
     """Merge tool-call deltas into complete calls."""
     for call in incoming or []:
         name = call.function.name
-        arguments = dict(call.function.arguments or {})
+        arguments = call.function.arguments
 
         if accumulated and accumulated[-1]["name"] == name:
-            last_args = accumulated[-1]["arguments"]
+            last = accumulated[-1]
+            last_arguments = last["arguments"]
 
-            if arguments == last_args:
+            if isinstance(last_arguments, str) or isinstance(arguments, str):
+                previous = (
+                    last_arguments
+                    if isinstance(last_arguments, str)
+                    else json.dumps(last_arguments or {}, ensure_ascii=False)
+                )
+                current = (
+                    arguments
+                    if isinstance(arguments, str)
+                    else json.dumps(arguments or {}, ensure_ascii=False)
+                )
+                if previous in ("", "{}") and current not in ("", "{}"):
+                    last["arguments"] = current
+                elif current in ("", "{}") or previous == current:
+                    last["arguments"] = previous
+                else:
+                    last["arguments"] = previous + current
                 continue
-            if not arguments:
+
+            last_args = dict(last_arguments or {})
+            args = dict(arguments or {})
+
+            if args == last_args or not args:
                 continue
             if not last_args:
-                last_args.update(arguments)
+                last_args.update(args)
+                last["arguments"] = last_args
                 continue
-            if not (set(last_args) & set(arguments)):
-                last_args.update(arguments)
+            if not (set(last_args) & set(args)):
+                last_args.update(args)
+                last["arguments"] = last_args
                 continue
             if all(
-                last_args[key] == arguments[key]
-                for key in set(last_args) & set(arguments)
+                last_args[key] == args[key]
+                for key in set(last_args) & set(args)
             ):
-                last_args.update(arguments)
+                last_args.update(args)
+                last["arguments"] = last_args
                 continue
 
-        accumulated.append({"name": name, "arguments": arguments})
+        accumulated.append(
+            {
+                "name": name,
+                "arguments": arguments if arguments is not None else {},
+            }
+        )
 
 
 def _needs_tool_retry(used: list[str], retried: bool, answer: str) -> bool:
@@ -122,14 +165,16 @@ async def run_agent_stream(
     )
 
     messages: list[dict[str, Any]] = [
-        { "role": "system", "content": system_promt },
+        {"role": "system", "content": system_promt},
     ]
 
     messages.extend(history or [])
-    messages.append({
-        "role": "user",
-        "content": question,
-    })
+    messages.append(
+        {
+            "role": "user",
+            "content": question,
+        }
+    )
 
     used: list[str] = []
     retried = False
@@ -137,64 +182,77 @@ async def run_agent_stream(
     for _ in range(MAX_STEP):
         tool_calls: list[dict[str, Any]] = []
         text = ""
-        # Hold the first-tool-less turn so a numeric answer without a tool can
-        # be retried without leaking it to the client.
-        held_tokens: list[str] | None = [] if not used and not retried else None
+        streamed_text = False
 
         stream = await ollama.chat(
             model=model,
             messages=messages,
             tools=tools,
-            options={ "temperature": 0.0 },
+            options={"temperature": 0.0},
             stream=True,
         )
 
-        async for chunk in stream:
-            msg = chunk.message
+        try:
+            async for chunk in stream:
+                msg = chunk.message
 
-            if msg.tool_calls:
-                _merge_tool_calls(tool_calls, msg.tool_calls)
-
-                continue
-
-            if msg.content:
-                text = text + msg.content
-
-                if held_tokens is not None:
-                    held_tokens.append(msg.content)
-                elif not tool_calls:
-                    yield {
-                        "event": "token",
-                        "data": {
-                            "text": msg.content
+                if msg.tool_calls:
+                    if not tool_calls and streamed_text:
+                        yield {
+                            "event": "reset",
+                            "data": {"reason": "tool_call"},
                         }
-                    }
+                        streamed_text = False
+                    _merge_tool_calls(tool_calls, msg.tool_calls)
+                    continue
+
+                if msg.content:
+                    text = text + msg.content
+
+                    if not tool_calls:
+                        streamed_text = True
+                        yield {
+                            "event": "token",
+                            "data": {"text": msg.content},
+                        }
+        finally:
+            aclose = getattr(stream, "aclose", None)
+            if aclose is not None:
+                await aclose()
 
         if not tool_calls:
             if _needs_tool_retry(used, retried, text):
                 retried = True
-                messages.append({ "role": "assistant", "content": text })
-                messages.append({ "role": "user", "content": TOOL_RETRY_PROMPT })
+                yield {
+                    "event": "reset",
+                    "data": {"reason": "retry"},
+                }
+                messages.append({"role": "assistant", "content": text})
+                messages.append({"role": "user", "content": TOOL_RETRY_PROMPT})
                 continue
-
-            if held_tokens is not None:
-                for token in held_tokens:
-                    yield {
-                        "event": "token",
-                        "data": {
-                            "text": token
-                        }
-                    }
 
             yield {
                 "event": "done",
                 "data": {
                     "answer": text,
                     "used_tools": used,
-                }
+                },
             }
-
             return
+
+        normalized_calls: list[dict[str, Any]] = []
+        for call in tool_calls:
+            arguments = call["arguments"]
+            if isinstance(arguments, str):
+                with suppress(TypeError, ValueError):
+                    arguments = _arguments_to_dict(arguments)
+            normalized_calls.append(
+                {
+                    "name": call["name"],
+                    "arguments": arguments,
+                }
+            )
+        tool_calls = normalized_calls
 
         messages.append(
             {
@@ -219,111 +277,13 @@ async def run_agent_stream(
             }
 
             try:
-                arguments = dict(call["arguments"] or {})
-
+                arguments = _arguments_to_dict(call["arguments"])
                 content = tool_result_to_text(
                     await mcp.call_tool(
                         name,
                         arguments=arguments,
                     )
                 )
-            except Exception as exc:
-                content = f"Error calling tool {name}: {exc}"
-
-            messages.append({
-                "role": "tool",
-                "tool_name": name,
-                "content": content,
-            })
-
-    yield {
-        "event": "done",
-        "data": {
-            "answer": "Not ready to get answer for MAX_STEP",
-            "used_tools": used,
-        }
-    }
-
-
-
-
-
-async def run_agent(
-        ollama: AsyncClient,
-        mcp: McpClient,
-        question: str,
-        model: str,
-        resident_location_id: int,
-        history: list[dict[str, Any]] | None = None
-) -> AgentResult:
-    tools_result = await mcp.list_tools()
-
-    tools = mcp_tools_to_ollama(tools_result.tools)
-
-    system_promt = (
-        SYSTEM_PROMT + f"\nThe object (resident_location_id): {resident_location_id}"
-    )
-
-    messages: list[dict[str, Any]] = [
-        { "role": "system", "content": system_promt },
-    ]
-
-    messages.extend(history or [])
-    messages.append({
-        "role": "user",
-        "content": question,
-    })
-
-    used: list[str] = []
-
-    retried = False
-
-    for _ in range(MAX_STEP):
-        response = await ollama.chat(
-            model=model,
-            messages=messages,
-            tools=tools,
-            options={ "temperature": 0.0 },
-        )
-
-        msg = response.message
-
-        calls = msg.tool_calls or []
-
-        if not calls:
-            answer = msg.content or ""
-
-            # A model can copy numbers from history instead of calling a tool
-            if _needs_tool_retry(used, retried, answer):
-                retried = True
-                messages.append({ "role": "assistant", "content": answer })
-                messages.append({ "role": "user", "content": TOOL_RETRY_PROMPT })
-                continue
-
-            return AgentResult(
-                answer=answer,
-                used_tools=used,
-            )
-
-        messages.append(
-            {
-                "role": "assistant",
-                "content": msg.content or "",
-                "tool_calls": calls,
-            },
-        )
-
-        for call in calls:
-            name = call.function.name
-
-            used.append(name)
-
-            try:
-                arguments = dict(call.function.arguments or {})
-
-                result = await mcp.call_tool(name, arguments)
-
-                content = tool_result_to_text(result)
             except Exception as exc:
                 content = f"Error calling tool {name}: {exc}"
 
@@ -335,9 +295,47 @@ async def run_agent(
                 }
             )
 
+    yield {
+        "event": "done",
+        "data": {
+            "answer": "Not ready to get answer for MAX_STEP",
+            "used_tools": used,
+        },
+    }
+
+
+async def run_agent(
+    ollama: AsyncClient,
+    mcp: McpClient,
+    question: str,
+    model: str,
+    resident_location_id: int,
+    history: list[dict[str, Any]] | None = None,
+) -> AgentResult:
+    done: dict[str, Any] | None = None
+
+    async for event in run_agent_stream(
+        ollama,
+        mcp,
+        question,
+        model,
+        resident_location_id,
+        history=history,
+    ):
+        if event["event"] == "done":
+            done = event["data"]
+
+    if done is None:
+        raise RuntimeError("agent stream finished without done event")
+
+    used_tools = done.get("used_tools", [])
+    if not isinstance(used_tools, list):
+        used_tools = []
+
+    answer = done.get("answer", "")
     return AgentResult(
-        answer="Not ready to get answer for MAX_STEP",
-        used_tools=used,
+        answer=answer if isinstance(answer, str) else str(answer),
+        used_tools=[str(name) for name in used_tools],
     )
 
 
@@ -346,7 +344,7 @@ async def main() -> None:
 
     ollama = build_ollama_client(cfg)
 
-    async with Client(build_server_params()) as mcp:
+    async with Client(build_server_params(cfg.database_url)) as mcp:
         result = await run_agent(
             ollama=ollama,
             mcp=mcp,

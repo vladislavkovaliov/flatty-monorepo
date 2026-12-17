@@ -37,3 +37,37 @@ def test_disconnected_client_stops_stream(monkeypatch):
         return [c async for c in sse_with_heartbeat(slow_events(), DisconnectedRequest())]
 
     assert asyncio.run(collect()) == []
+
+
+def test_disconnect_after_event_closes_generator(monkeypatch):
+    monkeypatch.setattr("app.api.app.HEARTBEAT_SECONDS", 0.01)
+
+    closed = False
+
+    async def events():
+        nonlocal closed
+        try:
+            yield {"event": "token", "data": {"text": "x"}}
+            await asyncio.sleep(10)
+        finally:
+            closed = True
+
+    class DisconnectAfterFirstCheck:
+        def __init__(self):
+            self.calls = 0
+
+        async def is_disconnected(self):
+            self.calls += 1
+            return self.calls >= 2
+
+    request = DisconnectAfterFirstCheck()
+
+    async def collect():
+        return [c async for c in sse_with_heartbeat(events(), request)]
+
+    chunks = asyncio.run(collect())
+
+    assert len(chunks) == 1
+    assert chunks[0].startswith("event: token")
+    assert request.calls >= 2
+    assert closed

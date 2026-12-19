@@ -57,3 +57,33 @@ def test_chat_request_rejects_system_role():
 def test_chat_request_accepts_empty_history_by_default():
     req = ChatRequest.model_validate({"message": "привет"})
     assert req.history == []
+
+
+def test_trim_window_handles_fifty_messages():
+    h = [
+        HistoryMessage(
+            role="user" if i % 2 == 0 else "assistant",
+            content=f"m{i}",
+        )
+        for i in range(50)
+    ]
+    trimmed = trim_history(h)
+    assert len(trimmed) == 20
+    assert trimmed[0]["content"] == "m30"
+    assert trimmed[-1]["content"] == "m49"
+
+
+def test_chat_request_rejects_tool_role():
+    with pytest.raises(ValidationError):
+        ChatRequest.model_validate({
+            "message": "привет",
+            "history": [{"role": "tool", "content": "result"}],
+        })
+
+
+def test_trim_drops_history_when_last_message_exceeds_budget():
+    h = [
+        HistoryMessage(role="user", content="q"),
+        HistoryMessage(role="assistant", content="y" * 9000),
+    ]
+    assert trim_history(h) == []

@@ -593,26 +593,26 @@ nx show project go-api | grep -A4 migrate-db
 
 ## Критерии готовности
 
-- [ ] `apps/go-api/migrations/embed.go` существует, `go build ./migrations`
+- [x] `apps/go-api/migrations/embed.go` существует, `go build ./migrations`
       проходит.
-- [ ] Во всех восьми `.sql` есть `-- +goose Up`; в файлах с PL/pgSQL-блоками
+- [x] Во всех восьми `.sql` есть `-- +goose Up`; в файлах с PL/pgSQL-блоками
       (`005`, `006` после перенумерации) блоки обёрнуты в
       `StatementBegin`/`StatementEnd`.
-- [ ] `cmd/migrate/main.go` не содержит slice путей и `os.ReadFile`; использует
+- [x] `cmd/migrate/main.go` не содержит slice путей и `os.ReadFile`; использует
       `sql.Open("pgx", …)` + `goose.SetBaseFS` + `goose.UpContext`.
-- [ ] Порядок файлов `001…008` совпадает с реальным порядком зависимостей
+- [x] Порядок файлов `001…008` совпадает с реальным порядком зависимостей
       (rescope до backfill'ов), старые комментарии про `005` обновлены.
-- [ ] На чистой БД `nx migrate-db go-api` накатывает всё и завершается с кодом 0;
+- [x] На чистой БД `nx migrate-db go-api` накатывает всё и завершается с кодом 0;
       **повторный** запуск — no-op.
-- [ ] `go run ./cmd/migrate -status` показывает восемь `Applied` и версию `8`.
-- [ ] `go run ./cmd/migrate -down` откатывает последнюю версию, повторный
+- [x] `go run ./cmd/migrate -status` показывает восемь `Applied` и версию `8`.
+- [x] `go run ./cmd/migrate -down` откатывает последнюю версию, повторный
       `up` возвращает её. Проверено на чистой БД.
-- [ ] `scripts/init-db.sh` больше не гоняет миграции; `init-db-auth` удалён
+- [x] `scripts/init-db.sh` больше не гоняет миграции; `init-db-auth` удалён
       (или явно задокументировано, почему оставлен).
-- [ ] `nx migrate-db go-api` работает; таргет `migrate-db` есть в
+- [x] `nx migrate-db go-api` работает; таргет `migrate-db` есть в
       `apps/go-api/project.json`.
-- [ ] `apps/go-api/AGENTS.md` и корневой `README.md` описывают запуск миграций.
-- [ ] `git status` чистый после прогона — в репозиторий не попал бинарь
+- [x] `apps/go-api/AGENTS.md` и корневой `README.md` описывают запуск миграций.
+- [x] `git status` чистый после прогона — в репозиторий не попал бинарь
       `apps/go-api/migrate`.
 
 ## Подсказки и грабли

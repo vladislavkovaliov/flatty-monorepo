@@ -42,49 +42,49 @@ stdin/stdout. Именно так opencode запускает локальные
 
 ## Шаг 0. Каркас приложения
 
-Создай `apps/python-expense-agent` по образцу `apps/python-torrent-bot`.
+Создай `apps/python-agent` по образцу `apps/python-torrent-bot`.
 
 **`project.json`** (Nx-таргеты; обрати внимание на дополнительный `mcp`):
 
 ```json
 {
-  "name": "python-expense-agent",
+  "name": "python-agent",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/python-expense-agent/app",
+  "sourceRoot": "apps/python-agent/app",
   "targets": {
     "setup": {
       "executor": "nx:run-commands",
       "options": {
         "command": "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt",
-        "cwd": "apps/python-expense-agent"
+        "cwd": "apps/python-agent"
       }
     },
     "mcp": {
       "executor": "nx:run-commands",
       "options": {
         "command": ".venv/bin/python -m app.mcp_server",
-        "cwd": "apps/python-expense-agent"
+        "cwd": "apps/python-agent"
       }
     },
     "serve": {
       "executor": "nx:run-commands",
       "options": {
         "command": ".venv/bin/python -m app.main",
-        "cwd": "apps/python-expense-agent"
+        "cwd": "apps/python-agent"
       }
     },
     "test": {
       "executor": "nx:run-commands",
-      "options": { "command": ".venv/bin/pytest", "cwd": "apps/python-expense-agent" }
+      "options": { "command": ".venv/bin/pytest", "cwd": "apps/python-agent" }
     },
     "lint": {
       "executor": "nx:run-commands",
-      "options": { "command": ".venv/bin/ruff check .", "cwd": "apps/python-expense-agent" }
+      "options": { "command": ".venv/bin/ruff check .", "cwd": "apps/python-agent" }
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "options": { "command": ".venv/bin/mypy app", "cwd": "apps/python-expense-agent" }
+      "options": { "command": ".venv/bin/mypy app", "cwd": "apps/python-agent" }
     }
   },
   "tags": ["scope:backend", "type:agent"]
@@ -124,9 +124,9 @@ LOG_LEVEL=INFO
 ```
 
 Сделай `cp .env.example .env`, `.gitignore` — с `.env`, `.venv/`, `__pycache__/`.
-Запусти `nx setup python-expense-agent`.
+Запусти `uv run --locked pytest` — первый запуск создаст `.venv` и поставит зависимости.
 
-- [ ] `nx setup python-expense-agent` проходит без ошибок.
+- [x] `uv run --locked pytest` проходит без ошибок.
 
 ## Шаг 1. Конфиг
 
@@ -499,8 +499,8 @@ npx @modelcontextprotocol/inspector .venv/bin/python -m app.mcp_server
 
 - [x] `nx lint python-agent` — чисто.
 - [x] `nx typecheck python-agent` — чисто (`mypy strict`).
-- [x] `nx setup` и запуск MCP работают с нуля по инструкции.
-- [ ] Все 5 инструментов доступны в Inspector.
+- [x] `uv run --locked` и запуск MCP работают с нуля по инструкции.
+- [x] Все 5 инструментов доступны в Inspector.
 - [x] opencode через MCP отвечает на 2–3 разных вопроса о расходах.
 - [x] В `.env.example` нет реальных секретов, `.env` в `.gitignore`.
 

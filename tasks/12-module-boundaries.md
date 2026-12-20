@@ -135,11 +135,11 @@ npx nx run-many -t lint --all
 
 ## Критерии готовности
 
-- [ ] У всех приложений и пакетов проставлены `tags` в project.json.
-- [ ] В `nx.json` есть `depConstraints`, запрещающие app→app.
-- [ ] Правило `@nx/enforce-module-boundaries` подключено во все frontend ESLint-конфиги.
-- [ ] `npx nx run-many -t lint --all` проходит чисто.
-- [ ] Попытка добавить app→app импорт падает на lint (проверь вручную: временно
+- [x] У всех приложений и пакетов проставлены `tags` в project.json.
+- [x] В `nx.json` есть `depConstraints`, запрещающие app→app.
+- [x] Правило `@nx/enforce-module-boundaries` подключено во все frontend ESLint-конфиги.
+- [x] `npx nx run-many -t lint --all` проходит чисто.
+- [x] Попытка добавить app→app импорт падает на lint (проверь вручную: временно
       добавь импорт, убедись что линтер ругается, откати).
 
 ## Подсказки и грабли

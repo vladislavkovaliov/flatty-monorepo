@@ -4,11 +4,6 @@
 > Результат: HTTP-сервис `POST /chat`, который на естественном вопросе о расходах
 > сам решает, какие инструменты MCP вызвать, и отвечает числом/текстом.
 
-> ⚠️ **Правка пути.** В этом файле везде используется реальное имя Nx-приложения
-> `apps/python-agent` (папки `apps/python-agent` **не существует**). Если
-> где-то ниже встретишь `python-expense-agent` — это опечатка, в коде пиши
-> `python-agent`.
-
 ---
 
 ## Цель обучения
@@ -101,8 +96,8 @@ curl -s http://192.168.1.85:11434/api/chat -d '{
 
 **Два момента, которые надо поправить перед началом:**
 
-1. **`project.json`** — таргеты `mcp` и `serve` указывают на несуществующую папку
-   `apps/python-expense-agent`. Исправь `cwd` на `apps/python-agent` (см. Шаг 6).
+1. **`project.json`** — таргеты `mcp` и `serve` должны указывать на
+   `apps/python-agent` (см. Шаг 6).
 
 2. **MCP-сервер регистрирует только один инструмент.** Сейчас в
    `build_mcp_server(pool)` есть `get_monthly_totals` и ресурс `resource://categories`,
@@ -350,7 +345,7 @@ def test_converts_mcp_tool_to_ollama() -> None:
 cd apps/python-agent && .venv/bin/pytest tests/test_tools.py -q
 ```
 
-- [ ] Конвертация даёт валидный список для `client.chat(tools=...)`.
+- [x] Конвертация даёт валидный список для `client.chat(tools=...)`.
 
 ---
 
@@ -572,7 +567,6 @@ if __name__ == "__main__":
 Запуск сервиса:
 
 ```bash
-nx setup python-agent   # один раз: .venv + зависимости (если ещё не делал)
 nx serve python-agent   # HTTP API на http://127.0.0.1:8100/docs
 ```
 

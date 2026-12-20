@@ -48,7 +48,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
-def init_tracing(service_name: str = "python-expense-agent") -> None:
+def init_tracing(service_name: str = "python-agent") -> None:
     provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
     provider.add_span_processor(
         BatchSpanProcessor(OTLPSpanExporter(endpoint="http://localhost:4318/v1/traces"))
@@ -132,7 +132,7 @@ Tracing отвечает «что произошло в этом запросе�
 ## Шаг 5. Проверка
 
 1. Сделай 3–5 запросов к `/chat` (разные вопросы).
-2. Открой Jaeger → сервис `python-expense-agent`.
+2. Открой Jaeger → сервис `python-agent`.
 3. Найди трейс с несколькими `llm.chat` (там, где были tool-calls).
 4. Спровоцируй ошибку (останови Ollama / передай плохой аргумент) → проверь ERROR-спан.
 

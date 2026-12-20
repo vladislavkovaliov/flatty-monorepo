@@ -10,7 +10,7 @@
 3. **Evals** — как проверять, что агент отвечает правильно.
 
 Решение — **Python** (для практики языка). Всё живёт в одном новом Nx-приложении
-`apps/python-expense-agent`, по конвенциям `apps/python-torrent-bot`.
+`apps/python-agent`, по конвенциям `apps/python-torrent-bot`.
 
 > Задачи написаны как упражнения: в них есть цели, требования, критерии готовности и
 > подсказки, но **нет готового решения**. Код пишешь ты — иначе смысла нет.
@@ -93,7 +93,7 @@ solution-architect. В каждой задаче — «зачем» и «как�
 ## Что должно получиться в итоге
 
 ```
-apps/python-expense-agent/
+apps/python-agent/
 ├── app/
 │   ├── config.py            # настройки из .env (как в python-torrent-bot)
 │   ├── db/                  # psycopg3: подключение + репозитории
@@ -106,7 +106,7 @@ apps/python-expense-agent/
 ├── pyproject.toml
 ├── requirements.txt
 ├── .env.example
-└── project.json             # Nx-таргеты: setup/serve/mcp/test/lint/typecheck
+└── project.json             # Nx-таргеты: mcp/serve/test/lint/typecheck
 ```
 
 ## Общие правила
